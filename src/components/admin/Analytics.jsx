@@ -29,7 +29,7 @@ import { toLocalDateString, wallClockTimeMs } from "../../utils/dateTime";
 import { cachedFetch } from "../../utils/apiCache";
 import { formatCount } from "../../utils/formatNumber";
 import Forecasting from "./Forecasting";
-import SalesReport from "./SalesReport";
+
 
 const API_URL = import.meta.env.VITE_PROD_URL || import.meta.env.VITE_API_URL || "http://localhost:3500";
 
@@ -1233,18 +1233,6 @@ export default function Analytics({ onNavigate }) {
         <Forecasting sales={sales} appointments={appointments} archives={archives} rangeDays={rangeDays} errors={errors} loading={loading} />
       ) : mode === "descriptive" ? (
         <>
-        <SalesReport
-          sales={salesInWindow}
-          startDate={bounds.startISO}
-          endDate={bounds.endISO}
-          loading={loading}
-          error={errors.sales}
-          fetchSale={async (id) => {
-            const result = await fetchJson(`${API_URL}/pos/sales/${id}`);
-            if (!result.data) throw new Error("Receipt not found.");
-            return result.data;
-          }}
-        />
         <DescriptiveView
           kpis={kpis}
           comparisonReady={comparisonReady}

@@ -52,7 +52,7 @@ export default function SalesReport({ sales, startDate, endDate, loading, error,
   return (
     <section className="bg-[#F8F3EC] border border-[#DCD0C0] rounded-2xl p-4 sm:p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-lg font-bold text-stone-900">Sales Report</h2><p className="text-sm text-stone-600">{startDate} to {endDate} · Uses the selected Analytics period.</p></div>
+        <div><h2 className="text-lg font-bold text-stone-900">Sales Report</h2><p className="text-sm text-stone-600">{startDate} to {endDate} · Uses the selected date range.</p></div>
         <button type="button" onClick={exportCsv} disabled={loading || Boolean(error) || !rows.length} className="rounded-xl bg-[#8B1E42] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Export CSV</button>
       </div>
       {loading ? <p role="status">Loading sales report...</p> : error ? <p role="alert" className="text-rose-700">Unable to load sales report: {error}. Use Refresh to retry.</p> : <>

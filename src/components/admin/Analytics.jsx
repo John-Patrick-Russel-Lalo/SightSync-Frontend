@@ -29,6 +29,7 @@ import { toLocalDateString, wallClockTimeMs } from "../../utils/dateTime";
 import { cachedFetch } from "../../utils/apiCache";
 import { formatCount } from "../../utils/formatNumber";
 import Forecasting from "./Forecasting";
+import SalesReport from "./SalesReport";
 
 const API_URL = import.meta.env.VITE_PROD_URL || import.meta.env.VITE_API_URL || "http://localhost:3500";
 
@@ -191,7 +192,7 @@ export default function Analytics({ onNavigate }) {
   const bounds = useMemo(() => {
     const endDate = new Date();
     const endISO = toLocalISO(endDate);
-    const end = endDate.getTime() + 86400000 - 1;
+    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate(), 23, 59, 59, 999).getTime();
 
     if (rangeDays === ALL_TIME_RANGE) {
       const stamps = [
@@ -218,10 +219,13 @@ export default function Analytics({ onNavigate }) {
 
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - (rangeDays - 1));
+    startDate.setHours(0, 0, 0, 0);
     const prevEnd = new Date(startDate);
     prevEnd.setDate(prevEnd.getDate() - 1);
+    prevEnd.setHours(23, 59, 59, 999);
     const prevStart = new Date(prevEnd);
     prevStart.setDate(prevStart.getDate() - (rangeDays - 1));
+    prevStart.setHours(0, 0, 0, 0);
 
     return {
       startISO: toLocalISO(startDate),
@@ -254,7 +258,16 @@ export default function Analytics({ onNavigate }) {
       },
       {
         key: "sales",
-        run: async () => setSales(toList(await fetchJson(`${API_URL}/pos/sales?limit=1000`))),
+        run: async () => {
+          const allSales = [];
+          const pageSize = 1000;
+          for (let offset = 0; ; offset += pageSize) {
+            const page = toList(await fetchJson(`${API_URL}/pos/sales?limit=${pageSize}&offset=${offset}`));
+            allSales.push(...page);
+            if (page.length < pageSize) break;
+          }
+          setSales(allSales);
+        },
       },
       {
         key: "appointments",
@@ -1219,6 +1232,19 @@ export default function Analytics({ onNavigate }) {
       ) : mode === "forecasting" ? (
         <Forecasting sales={sales} appointments={appointments} archives={archives} rangeDays={rangeDays} errors={errors} loading={loading} />
       ) : mode === "descriptive" ? (
+        <>
+        <SalesReport
+          sales={salesInWindow}
+          startDate={bounds.startISO}
+          endDate={bounds.endISO}
+          loading={loading}
+          error={errors.sales}
+          fetchSale={async (id) => {
+            const result = await fetchJson(`${API_URL}/pos/sales/${id}`);
+            if (!result.data) throw new Error("Receipt not found.");
+            return result.data;
+          }}
+        />
         <DescriptiveView
           kpis={kpis}
           comparisonReady={comparisonReady}
@@ -1231,6 +1257,7 @@ export default function Analytics({ onNavigate }) {
           patientStats={patientStats}
           soldLines={soldLines}
         />
+        </>
       ) : (
         <PrescriptiveView
           insights={insights}

@@ -30,7 +30,7 @@ textarea::placeholder {
 --------------------------------------------------------------------------- */
 @media print {
   /* Everything that is not the report dialog stays out of the printout. */
-  body > *:not(.report-print-dialog) {
+  body > *:not(.report-print-dialog):not(.pos-receipt-dialog) {
     display: none !important;
   }
 

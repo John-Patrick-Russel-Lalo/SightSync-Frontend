@@ -26,6 +26,7 @@ import {
 import { parseWallClock, toLocalDateString } from "../../utils/dateTime";
 import Pagination from "../Pagination";
 import PosReceipt from "./PosReceipt";
+import SalesReport from "./SalesReport";
 import { usePagination } from "../../utils/usePagination";
 import { cachedFetch, prefetch } from "../../utils/apiCache";
 import { formatCount } from "../../utils/formatNumber";
@@ -40,6 +41,7 @@ const inputClass =
 const TAB_DEFS = [
   { id: "checkout", label: "Checkout", icon: ShoppingCart },
   { id: "sales", label: "Sales History", icon: History },
+  { id: "report", label: "Sales Report", icon: Receipt },
 ];
 
 const CATEGORY_FILTERS = [
@@ -241,7 +243,7 @@ export default function PosManager() {
   }, [productPage, searchTerm, categoryFilter, brandFilter, stockFilter]);
 
   useEffect(() => {
-    if (activeTab !== "sales") return;
+    if (activeTab !== "sales" && activeTab !== "report") return;
     const timer1 = setTimeout(() => fetchSales(), 0);
     const timer2 = setTimeout(() => fetchSummary(), 0);
     return () => {
@@ -252,7 +254,7 @@ export default function PosManager() {
   }, [activeTab]);
 
   useEffect(() => {
-    if (activeTab !== "sales") return;
+    if (activeTab !== "sales" && activeTab !== "report") return;
     const timer = setTimeout(() => fetchSales(), 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -476,10 +478,10 @@ export default function PosManager() {
           </p>
         </div>
         <button
-          onClick={() => (activeTab === "sales" ? fetchSales() : fetchInventory())}
+          onClick={() => (activeTab !== "checkout" ? fetchSales() : fetchInventory())}
           className="flex items-center gap-2 bg-[#8B1E42] text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-[#731836] transition shadow-sm"
         >
-          <RefreshCw className="w-4 h-4" /> Refresh{activeTab === "sales" ? " Sales" : " Inventory"}
+          <RefreshCw className="w-4 h-4" /> Refresh{activeTab !== "checkout" ? " Sales" : " Inventory"}
         </button>
       </div>
 
@@ -926,37 +928,8 @@ export default function PosManager() {
         </div>
       )}
 
-      {/* Sales History Tab */}
-      {activeTab === "sales" && (
-        <div className="space-y-6">
-          {/* Summary Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-5">
-            <StatCard
-              title="Transactions"
-              value={summary ? Number(summary.transaction_count || 0).toLocaleString() : "—"}
-              icon={<ShoppingCart className="w-5 h-5 text-[#8B1E42]" />}
-              accent="All time"
-            />
-            <StatCard
-              title="Revenue"
-              value={summary ? formatCurrency(summary.total_revenue) : "—"}
-              icon={<Banknote className="w-5 h-5 text-emerald-700" />}
-              accent="Completed sales only"
-            />
-            <StatCard
-              title="Items Sold"
-              value={summary ? Number(summary.items_sold || 0).toLocaleString() : "—"}
-              icon={<Package className="w-5 h-5 text-cyan-700" />}
-              accent="Units across all sales"
-            />
-            <StatCard
-              title="Tax Collected"
-              value={summary ? formatCurrency(summary.total_taxes) : "—"}
-              icon={<Coins className="w-5 h-5 text-amber-700" />}
-              accent={`Discounts: ${summary ? formatCurrency(summary.total_discounts) : "—"}`}
-            />
-          </div>
-
+      {activeTab !== "checkout" && (
+        <div className="mb-6">
           {/* Date range filter */}
           <div className="bg-[#F8F3EC] border border-[#DCD0C0] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-end gap-4 shadow-sm">
             <div>
@@ -994,6 +967,55 @@ export default function PosManager() {
             >
               <RefreshCw className="w-4 h-4" /> Apply Range
             </button>
+          </div>
+
+
+        </div>
+      )}
+      {activeTab === "report" && (
+        <SalesReport
+          sales={sales}
+          startDate={appliedRange.startDate}
+          endDate={appliedRange.endDate}
+          loading={salesLoading}
+          error={salesError}
+          fetchSale={async (id) => {
+            const response = await fetchWithCredentials(`${API_POS_URL}/sales/${id}`);
+            const result = await response.json();
+            if (!response.ok || !result.data) throw new Error(result.error || "Unable to load receipt.");
+            return result.data;
+          }}
+        />
+      )}
+      {/* Sales History Tab */}
+      {activeTab === "sales" && (
+        <div className="space-y-6">
+          {/* Summary Stats */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-5">
+            <StatCard
+              title="Transactions"
+              value={summary ? Number(summary.transaction_count || 0).toLocaleString() : "—"}
+              icon={<ShoppingCart className="w-5 h-5 text-[#8B1E42]" />}
+              accent="All time"
+            />
+            <StatCard
+              title="Revenue"
+              value={summary ? formatCurrency(summary.total_revenue) : "—"}
+              icon={<Banknote className="w-5 h-5 text-emerald-700" />}
+              accent="Completed sales only"
+            />
+            <StatCard
+              title="Items Sold"
+              value={summary ? Number(summary.items_sold || 0).toLocaleString() : "—"}
+              icon={<Package className="w-5 h-5 text-cyan-700" />}
+              accent="Units across all sales"
+            />
+            <StatCard
+              title="Tax Collected"
+              value={summary ? formatCurrency(summary.total_taxes) : "—"}
+              icon={<Coins className="w-5 h-5 text-amber-700" />}
+              accent={`Discounts: ${summary ? formatCurrency(summary.total_discounts) : "—"}`}
+            />
           </div>
 
           {/* Sales table */}
